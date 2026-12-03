@@ -22,6 +22,7 @@
     <string name="action_grant_permission">允許存取</string>
     <string name="action_im_awake">我醒了！</string>
     <string name="action_snooze">貪睡</string>
+    <string name="action_dismiss">關閉</string>
 
     <string name="label_label">標籤</string>
     <string name="label_repeat">重複</string>
