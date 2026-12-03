@@ -19,8 +19,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest runners ship with an Android SDK preinstalled at ANDROID_HOME with
+      # common licenses already accepted; `android-actions/setup-android` re-triggers an
+      # interactive license prompt that fails non-interactively, so skip it and just make
+      # sure the exact packages/licenses this build needs are present.
+      - name: Ensure Android SDK packages
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
