@@ -17,10 +17,47 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // Release signing is supplied via environment variables (CI secrets) or
+    // local gradle.properties (for a developer building a release APK on
+    // their own machine). Never commit the keystore file or its passwords.
+    //
+    // Required values:
+    //   RELEASE_KEYSTORE_PATH, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+    val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
+        ?: project.findProperty("RELEASE_KEYSTORE_PATH") as String?
+    val releaseStorePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+        ?: project.findProperty("RELEASE_KEYSTORE_PASSWORD") as String?
+    val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+        ?: project.findProperty("RELEASE_KEY_ALIAS") as String?
+    val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+        ?: project.findProperty("RELEASE_KEY_PASSWORD") as String?
+    val hasReleaseSigningConfig = !releaseKeystorePath.isNullOrBlank() &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    if (hasReleaseSigningConfig) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            // Without signing secrets configured (e.g. a fork or local clone
+            // with no keystore set up), this build type falls back to being
+            // unsigned; assembleRelease will still succeed but the APK
+            // won't install until signed.
         }
     }
 

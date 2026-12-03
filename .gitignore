@@ -11,3 +11,8 @@
 *.aab
 /app/build/
 /app/release/
+
+# Release signing material — never commit the keystore or its passwords.
+*.keystore
+*.jks
+keystore.properties
