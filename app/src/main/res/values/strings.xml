@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">asleep</string>
+
+    <string name="nav_alarms">Alarms</string>
+    <string name="nav_rewards">Rewards</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="cd_add_alarm">Add alarm</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_preview">Preview</string>
+
+    <string name="empty_alarms_title">No alarms yet</string>
+    <string name="empty_alarms_subtitle">Tap + to create your first alarm</string>
+    <string name="alarm_once">One time</string>
+
+    <string name="title_new_alarm">New alarm</string>
+    <string name="title_edit_alarm">Edit alarm</string>
+    <string name="action_save">Save</string>
+    <string name="action_close">Close</string>
+    <string name="action_submit">Submit</string>
+    <string name="action_grant_permission">Allow access</string>
+    <string name="action_im_awake">I\'m awake!</string>
+    <string name="action_snooze">Snooze</string>
+
+    <string name="label_label">Label</string>
+    <string name="label_repeat">Repeat</string>
+    <string name="label_sound">Sound</string>
+    <string name="label_vibrate">Vibrate</string>
+    <string name="label_snooze">Snooze duration</string>
+    <string name="label_mission">Wake-up mission</string>
+    <string name="snooze_minutes_format">%1$d minutes</string>
+
+    <string name="sound_section_builtin">Built-in sounds</string>
+    <string name="sound_section_local_music">Your music</string>
+    <string name="sound_permission_rationale">Allow access to your music to use it as an alarm sound.</string>
+    <string name="sound_no_local_tracks">No local music found on this device.</string>
+    <string name="unknown_artist">Unknown artist</string>
+
+    <string name="mission_none">None</string>
+    <string name="mission_math">Math</string>
+    <string name="mission_shake">Shake</string>
+    <string name="mission_type_phrase">Type phrase</string>
+    <string name="mission_steps">Steps</string>
+    <string name="mission_math_prompt">Solve to dismiss: %1$d + %2$d = ?</string>
+    <string name="mission_phrase_prompt">Type this phrase exactly: \"%1$s\"</string>
+    <string name="mission_phrase_text">I am up and ready to win the day</string>
+    <string name="mission_shake_prompt">Shake your phone to wake yourself up!</string>
+    <string name="mission_steps_prompt">Tap repeatedly to simulate getting moving</string>
+    <string name="mission_step_button">Tap</string>
+
+    <string name="rewards_day_streak">Day streak</string>
+    <string name="rewards_best_streak_format">Best streak: %1$d days</string>
+    <string name="rewards_level">Level</string>
+    <string name="rewards_total_xp">Total XP</string>
+    <string name="rewards_gems">Gems</string>
+    <string name="rewards_badges_title">Badges</string>
+    <string name="rewards_streak_days_format">%1$d days</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_dark_mode">Dark mode</string>
+    <string name="settings_about">About asleep</string>
+    <string name="settings_about_desc">A gamified alarm clock — wake up, keep your streak, earn rewards.</string>
+
+    <string name="notif_alarm_ringing_title">Alarm ringing</string>
+    <string name="notif_alarm_ringing_text">Tap to dismiss</string>
+    <string name="channel_alarm_name">Alarm</string>
+    <string name="channel_alarm_desc">Notifications shown while an alarm is ringing</string>
+
+    <string-array name="weekday_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Asleep" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Asleep.Splash" parent="Theme.Asleep">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+</resources>

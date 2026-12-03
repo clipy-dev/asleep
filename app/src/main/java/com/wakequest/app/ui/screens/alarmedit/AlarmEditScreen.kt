@@ -1,0 +1,186 @@
+package com.wakequest.app.ui.screens.alarmedit
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wakequest.app.R
+import com.wakequest.app.data.model.Alarm
+import com.wakequest.app.data.model.MissionType
+import com.wakequest.app.ringtone.BuiltInSounds
+import com.wakequest.app.ui.AlarmEditViewModel
+import com.wakequest.app.ui.AppViewModelFactory
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AlarmEditScreen(alarmId: Long, onDone: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val app = context.applicationContext as android.app.Application
+    val vm: AlarmEditViewModel = viewModel(factory = AppViewModelFactory(app))
+
+    var alarm by remember { mutableStateOf(Alarm(hour = 7, minute = 0)) }
+    var loaded by remember { mutableStateOf(false) }
+    var showSoundPicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(alarmId) {
+        val existing = vm.load(alarmId)
+        if (existing != null) alarm = existing
+        loaded = true
+    }
+
+    if (!loaded) return
+
+    val timeState = rememberTimePickerState(
+        initialHour = alarm.hour,
+        initialMinute = alarm.minute,
+        is24Hour = true
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (alarm.id == 0L) stringResource(R.string.title_new_alarm) else stringResource(R.string.title_edit_alarm)) },
+                navigationIcon = {
+                    IconButton(onClick = onDone) { Icon(Icons.Filled.ArrowBack, contentDescription = null) }
+                },
+                actions = {
+                    if (alarm.id != 0L) {
+                        IconButton(onClick = { vm.delete(alarm) { onDone() } }) {
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete))
+                        }
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Surface(shadowElevation = 8.dp) {
+                Button(
+                    onClick = {
+                        val toSave = alarm.copy(hour = timeState.hour, minute = timeState.minute)
+                        vm.save(toSave) { onDone() }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(16.dp)
+                ) { Text(stringResource(R.string.action_save)) }
+            }
+        }
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            TimePicker(state = timeState)
+
+            OutlinedTextField(
+                value = alarm.label,
+                onValueChange = { alarm = alarm.copy(label = it) },
+                label = { Text(stringResource(R.string.label_label)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            RepeatDaysPicker(
+                repeatDays = alarm.repeatDays,
+                onChange = { alarm = alarm.copy(repeatDays = it) }
+            )
+
+            SectionLabel(stringResource(R.string.label_sound))
+            OutlinedCard(onClick = { showSoundPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.MusicNote, contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(alarm.soundTitle.ifBlank { BuiltInSounds.default.displayName })
+                }
+            }
+
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.label_vibrate), modifier = Modifier.weight(1f))
+                Switch(checked = alarm.vibrate, onCheckedChange = { alarm = alarm.copy(vibrate = it) })
+            }
+
+            SectionLabel(stringResource(R.string.label_snooze))
+            Slider(
+                value = alarm.snoozeMinutes.toFloat(),
+                onValueChange = { alarm = alarm.copy(snoozeMinutes = it.toInt()) },
+                valueRange = 1f..15f,
+                steps = 13
+            )
+            Text(stringResource(R.string.snooze_minutes_format, alarm.snoozeMinutes))
+
+            SectionLabel(stringResource(R.string.label_mission))
+            MissionPicker(
+                selected = alarm.missionType,
+                onSelect = { alarm = alarm.copy(missionType = it) }
+            )
+
+            Spacer(Modifier.height(72.dp))
+        }
+    }
+
+    if (showSoundPicker) {
+        SoundPickerSheet(
+            onDismiss = { showSoundPicker = false },
+            onSelected = { uri, title ->
+                alarm = alarm.copy(soundUri = uri, soundTitle = title)
+                showSoundPicker = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium)
+}
+
+@Composable
+private fun RepeatDaysPicker(repeatDays: Int, onChange: (Int) -> Unit) {
+    val labels = stringArrayResource(R.array.weekday_short)
+    val bits = Alarm.ALL_DAYS
+    Column {
+        SectionLabel(stringResource(R.string.label_repeat))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            bits.indices.forEach { i ->
+                val enabled = (repeatDays and bits[i]) != 0
+                FilterChip(
+                    selected = enabled,
+                    onClick = { onChange(repeatDays xor bits[i]) },
+                    label = { Text(labels[i]) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissionPicker(selected: MissionType, onSelect: (MissionType) -> Unit) {
+    val options = listOf(
+        MissionType.NONE to R.string.mission_none,
+        MissionType.MATH_PROBLEM to R.string.mission_math,
+        MissionType.SHAKE_PHONE to R.string.mission_shake,
+        MissionType.TYPE_PHRASE to R.string.mission_type_phrase,
+        MissionType.STEP_COUNT to R.string.mission_steps
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(options) { (type, labelRes) ->
+            FilterChip(
+                selected = selected == type,
+                onClick = { onSelect(type) },
+                label = { Text(stringResource(labelRes)) }
+            )
+        }
+    }
+}

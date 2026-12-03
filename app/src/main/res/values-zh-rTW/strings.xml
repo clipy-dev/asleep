@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">asleep</string>
+
+    <string name="nav_alarms">鬧鐘</string>
+    <string name="nav_rewards">獎勵</string>
+    <string name="nav_settings">設定</string>
+
+    <string name="cd_add_alarm">新增鬧鐘</string>
+    <string name="cd_delete">刪除</string>
+    <string name="cd_preview">試聽</string>
+
+    <string name="empty_alarms_title">還沒有鬧鐘</string>
+    <string name="empty_alarms_subtitle">點擊右下角 + 建立第一個鬧鐘</string>
+    <string name="alarm_once">僅一次</string>
+
+    <string name="title_new_alarm">新增鬧鐘</string>
+    <string name="title_edit_alarm">編輯鬧鐘</string>
+    <string name="action_save">儲存</string>
+    <string name="action_close">關閉</string>
+    <string name="action_submit">送出</string>
+    <string name="action_grant_permission">允許存取</string>
+    <string name="action_im_awake">我醒了！</string>
+    <string name="action_snooze">貪睡</string>
+
+    <string name="label_label">標籤</string>
+    <string name="label_repeat">重複</string>
+    <string name="label_sound">鈴聲</string>
+    <string name="label_vibrate">震動</string>
+    <string name="label_snooze">貪睡時間</string>
+    <string name="label_mission">起床任務</string>
+    <string name="snooze_minutes_format">%1$d 分鐘</string>
+
+    <string name="sound_section_builtin">內建鈴聲</string>
+    <string name="sound_section_local_music">我的音樂</string>
+    <string name="sound_permission_rationale">允許存取音樂，才能將本機音樂設為鬧鐘鈴聲。</string>
+    <string name="sound_no_local_tracks">裝置上找不到本機音樂。</string>
+    <string name="unknown_artist">未知演出者</string>
+
+    <string name="mission_none">無</string>
+    <string name="mission_math">數學題</string>
+    <string name="mission_shake">搖一搖</string>
+    <string name="mission_type_phrase">輸入句子</string>
+    <string name="mission_steps">走動</string>
+    <string name="mission_math_prompt">解題才能關閉鬧鐘：%1$d + %2$d = ?</string>
+    <string name="mission_phrase_prompt">請完整輸入這句話：「%1$s」</string>
+    <string name="mission_phrase_text">我已經起床準備迎接美好的一天</string>
+    <string name="mission_shake_prompt">搖晃手機來叫醒自己！</string>
+    <string name="mission_steps_prompt">連續點擊，模擬起身走動</string>
+    <string name="mission_step_button">點擊</string>
+
+    <string name="rewards_day_streak">天連勝</string>
+    <string name="rewards_best_streak_format">最佳連勝：%1$d 天</string>
+    <string name="rewards_level">等級</string>
+    <string name="rewards_total_xp">總經驗值</string>
+    <string name="rewards_gems">寶石</string>
+    <string name="rewards_badges_title">成就徽章</string>
+    <string name="rewards_streak_days_format">%1$d 天</string>
+
+    <string name="settings_language">語言</string>
+    <string name="settings_language_system">跟隨系統</string>
+    <string name="settings_dark_mode">深色模式</string>
+    <string name="settings_about">關於 asleep</string>
+    <string name="settings_about_desc">一款遊戲化的鬧鐘 App — 成功起床、維持連勝、贏得獎勵。</string>
+
+    <string name="notif_alarm_ringing_title">鬧鐘響起中</string>
+    <string name="notif_alarm_ringing_text">點擊以關閉</string>
+    <string name="channel_alarm_name">鬧鐘</string>
+    <string name="channel_alarm_desc">鬧鐘響起時顯示的通知</string>
+
+    <string-array name="weekday_short">
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+        <item>日</item>
+    </string-array>
+</resources>
