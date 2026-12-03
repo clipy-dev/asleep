@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write # needed to push the release tag and create the GitHub Release
+
 jobs:
   build:
     name: Assemble debug APK
@@ -55,6 +58,29 @@ jobs:
           name: asleep-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # Only for real pushes to main (not PRs, not workflow_dispatch reruns of an old commit) —
+      # tags a release build and attaches the APK, so every build that lands on main is
+      # downloadable from the Releases page without digging through Actions run history.
+      - name: Compute release tag
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: tag
+        run: |
+          VERSION_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)"
+          TAG="v${VERSION_NAME}-${{ github.run_number }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG"
+
+      - name: Create GitHub Release with APK
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: asleep ${{ steps.tag.outputs.tag }}
+          body: |
+            Automated debug build from commit ${{ github.sha }}.
+          files: app/build/outputs/apk/debug/*.apk
+          generate_release_notes: true
 
       - name: Upload build logs on failure
         if: failure()

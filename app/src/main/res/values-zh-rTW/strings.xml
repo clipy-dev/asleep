@@ -24,6 +24,12 @@
     <string name="action_snooze">貪睡</string>
     <string name="action_dismiss">關閉</string>
 
+    <string name="snooze_confirm_title">你確定要貪睡嗎？</string>
+    <string name="snooze_confirm_message">貪睡將損失 %1$d 寶石，你連續 %2$d 天的早起連勝紀錄正在哭泣，確定要當一條鹹魚嗎？</string>
+    <string name="snooze_confirm_message_with_freeze">貪睡將損失 %1$d 寶石。你連續 %2$d 天的連勝正處於危險中，但你還有 %3$d 張連勝凍結卡可以自動保住它。</string>
+    <string name="snooze_confirm_confirm">忍痛貪睡</string>
+    <string name="snooze_confirm_cancel">不了，我醒了！</string>
+
     <string name="label_label">標籤</string>
     <string name="label_repeat">重複</string>
     <string name="label_sound">鈴聲</string>
@@ -57,12 +63,15 @@
     <string name="rewards_gems">寶石</string>
     <string name="rewards_badges_title">成就徽章</string>
     <string name="rewards_streak_days_format">%1$d 天</string>
+    <string name="rewards_freeze_tokens_format">🧊 還有 %1$d 張連勝凍結卡</string>
 
     <string name="settings_language">語言</string>
     <string name="settings_language_system">跟隨系統</string>
     <string name="settings_dark_mode">深色模式</string>
     <string name="settings_about">關於 asleep</string>
     <string name="settings_about_desc">一款遊戲化的鬧鐘 App — 成功起床、維持連勝、贏得獎勵。</string>
+    <string name="settings_permission_exact_alarm_missing">精確鬧鐘權限尚未開啟，鬧鐘可能會延遲響起。請允許此權限，讓鬧鐘在省電模式下也能準時觸發。</string>
+    <string name="settings_permission_full_screen_missing">全螢幕鬧鐘顯示尚未開啟，鬧鐘響起時可能只會顯示通知。請允許此權限，讓鬧鐘能顯示在鎖定畫面上方。</string>
 
     <string name="notif_alarm_ringing_title">鬧鐘響起中</string>
     <string name="notif_alarm_ringing_text">點擊以關閉</string>

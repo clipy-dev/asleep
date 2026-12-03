@@ -72,4 +72,51 @@ class ProgressRepository(context: Context) {
             dao.upsertProgress(current.copy(currentStreak = 0))
         }
     }
+
+    /**
+     * Applies the "snooze = stakes" penalty: every snooze costs gems outright. Snoozing more
+     * than [PlayerProgress.SNOOZE_STREAK_RISK_THRESHOLD] times for the same wake-up event also
+     * puts the streak itself at risk — a freeze token absorbs that one hit automatically if the
+     * player has one, otherwise the streak resets to zero and a heart is lost.
+     *
+     * [snoozeCountForThisAlarm] is the running count of snoozes for the current wake-up event
+     * (tracked by the caller — see RingingService's in-memory per-alarm counter).
+     */
+    suspend fun applySnoozePenalty(snoozeCountForThisAlarm: Int): PlayerProgress {
+        val current = dao.getProgress() ?: PlayerProgress()
+        var updated = current.copy(gems = maxOf(0, current.gems - PlayerProgress.SNOOZE_GEM_COST))
+
+        if (snoozeCountForThisAlarm > PlayerProgress.SNOOZE_STREAK_RISK_THRESHOLD) {
+            updated = if (updated.freezeTokens > 0) {
+                updated.copy(freezeTokens = updated.freezeTokens - 1)
+            } else {
+                updated.copy(currentStreak = 0, hearts = maxOf(0, updated.hearts - 1))
+            }
+        }
+        dao.upsertProgress(updated)
+        return updated
+    }
+
+    /** Spends gems on a shop item; returns null (no-op) if the player can't afford it. */
+    suspend fun trySpendGems(cost: Int): PlayerProgress? {
+        val current = dao.getProgress() ?: PlayerProgress()
+        if (current.gems < cost) return null
+        val updated = current.copy(gems = current.gems - cost)
+        dao.upsertProgress(updated)
+        return updated
+    }
+
+    suspend fun addFreezeToken(): PlayerProgress {
+        val current = dao.getProgress() ?: PlayerProgress()
+        val updated = current.copy(freezeTokens = current.freezeTokens + 1)
+        dao.upsertProgress(updated)
+        return updated
+    }
+
+    suspend fun refillHearts(): PlayerProgress {
+        val current = dao.getProgress() ?: PlayerProgress()
+        val updated = current.copy(hearts = PlayerProgress.MAX_HEARTS)
+        dao.upsertProgress(updated)
+        return updated
+    }
 }

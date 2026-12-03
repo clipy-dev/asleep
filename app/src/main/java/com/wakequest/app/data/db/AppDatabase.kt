@@ -22,7 +22,7 @@ class Converters {
 
 @Database(
     entities = [Alarm::class, WakeEvent::class, PlayerProgress::class],
-    version = 1,
+    version = 2, // v2: added PlayerProgress.hearts (snooze-penalty life total)
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -39,7 +39,11 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "asleep.db"
-                ).build().also { INSTANCE = it }
+                )
+                    // Pre-release app with no shipped users yet; destructive migration is fine
+                    // until the first real release defines a proper migration path.
+                    .fallbackToDestructiveMigration()
+                    .build().also { INSTANCE = it }
             }
     }
 }

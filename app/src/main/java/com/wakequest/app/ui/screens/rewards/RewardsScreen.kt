@@ -1,18 +1,26 @@
 package com.wakequest.app.ui.screens.rewards
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +48,7 @@ fun RewardsScreen() {
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             StreakHero(p)
+            HeartsRow(p)
             StatRow(p)
             Text(stringResource(R.string.rewards_badges_title), style = MaterialTheme.typography.titleLarge)
             BadgeGrid(p)
@@ -49,16 +58,27 @@ fun RewardsScreen() {
 
 @Composable
 private fun StreakHero(p: PlayerProgress) {
+    val isAlive = p.currentStreak > 0
+    val infiniteTransition = rememberInfiniteTransition(label = "flamePulse")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(animation = tween(900), repeatMode = RepeatMode.Reverse),
+        label = "flameScale"
+    )
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                Icons.Filled.LocalFireDepartment,
+                // A frozen/"extinguished" streak (hit by missed snoozes with no freeze token
+                // left) shows as an ice crystal instead of the flame — the visual payoff for
+                // the snooze-penalty mechanic.
+                if (isAlive) Icons.Filled.LocalFireDepartment else Icons.Filled.AcUnit,
                 contentDescription = null,
-                tint = StreakFlame,
-                modifier = Modifier.size(64.dp)
+                tint = if (isAlive) StreakFlame else MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(64.dp).scale(if (isAlive) pulse else 1f)
             )
             Text(
                 text = "${p.currentStreak}",
@@ -72,6 +92,29 @@ private fun StreakHero(p: PlayerProgress) {
             )
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.rewards_best_streak_format, p.bestStreak), style = MaterialTheme.typography.bodyMedium)
+            if (p.freezeTokens > 0) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.rewards_freeze_tokens_format, p.freezeTokens),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeartsRow(p: PlayerProgress) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+        for (i in 1..PlayerProgress.MAX_HEARTS) {
+            val filled = i <= p.hearts
+            Icon(
+                Icons.Filled.Favorite,
+                contentDescription = null,
+                tint = if (filled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }

@@ -24,6 +24,12 @@
     <string name="action_snooze">Snooze</string>
     <string name="action_dismiss">Dismiss</string>
 
+    <string name="snooze_confirm_title">Are you sure?</string>
+    <string name="snooze_confirm_message">Snoozing will cost %1$d gems, and your %2$d-day streak is on the line — sure you want to be a slacker?</string>
+    <string name="snooze_confirm_message_with_freeze">Snoozing will cost %1$d gems. Your %2$d-day streak is at risk, but you still have %3$d streak freeze token(s) to protect it automatically.</string>
+    <string name="snooze_confirm_confirm">Snooze anyway</string>
+    <string name="snooze_confirm_cancel">No, I\'m up!</string>
+
     <string name="label_label">Label</string>
     <string name="label_repeat">Repeat</string>
     <string name="label_sound">Sound</string>
@@ -57,12 +63,15 @@
     <string name="rewards_gems">Gems</string>
     <string name="rewards_badges_title">Badges</string>
     <string name="rewards_streak_days_format">%1$d days</string>
+    <string name="rewards_freeze_tokens_format">🧊 %1$d streak freeze token(s) in reserve</string>
 
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
     <string name="settings_dark_mode">Dark mode</string>
     <string name="settings_about">About asleep</string>
     <string name="settings_about_desc">A gamified alarm clock — wake up, keep your streak, earn rewards.</string>
+    <string name="settings_permission_exact_alarm_missing">Exact alarm permission is off, so alarms may ring late. Allow it so they fire on time, even in Doze.</string>
+    <string name="settings_permission_full_screen_missing">Full-screen alarm display is off, so the alarm may show only as a notification. Allow it to launch over the lock screen.</string>
 
     <string name="notif_alarm_ringing_title">Alarm ringing</string>
     <string name="notif_alarm_ringing_text">Tap to dismiss</string>

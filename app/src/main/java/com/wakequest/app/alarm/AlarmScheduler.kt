@@ -5,10 +5,20 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.wakequest.app.MainActivity
 import com.wakequest.app.data.model.Alarm
 import java.util.Calendar
 
-/** Wraps AlarmManager: computes the next trigger time for an Alarm and sets/cancels an exact alarm for it. */
+/**
+ * Wraps AlarmManager: computes the next trigger time for an Alarm and arms it precisely.
+ *
+ * This is an alarm-clock app, so [AlarmManager.setAlarmClock] is used rather than
+ * `setExactAndAllowWhileIdle` wherever possible: it is the one scheduling API Android fully
+ * exempts from Doze/App Standby deferral (the docs guarantee delivery "regardless of power
+ * saving measures"), and it surfaces the next-alarm icon in the status bar, which is exactly
+ * the signal a user expects from this kind of app. It still requires the exact-alarm
+ * permission on Android 12+, so the same canScheduleExactAlarms() fallback applies.
+ */
 class AlarmScheduler(private val context: Context) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -22,7 +32,14 @@ class AlarmScheduler(private val context: Context) {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             return
         }
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+
+        val showIntent = PendingIntent.getActivity(
+            context,
+            alarm.id.toInt(),
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showIntent), pendingIntent)
     }
 
     fun cancel(alarm: Alarm) {

@@ -25,8 +25,17 @@ data class PlayerProgress(
     val level: Int = 1,
     val gems: Int = 0,
     val lastSuccessEpochDay: Long = -1,
-    val freezeTokens: Int = 0
-)
+    val freezeTokens: Int = 0,
+    /** "Hearts" life total — Duolingo-style stakes for snoozing instead of waking up. */
+    val hearts: Int = MAX_HEARTS
+) {
+    companion object {
+        const val MAX_HEARTS = 5
+        const val SNOOZE_GEM_COST = 50
+        /** Snoozing more than this many times for one wake-up event puts the streak at risk. */
+        const val SNOOZE_STREAK_RISK_THRESHOLD = 2
+    }
+}
 
 data class Reward(
     val id: String,

@@ -2,9 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Android 12+ (S): required for setAlarmClock/setExact* to fire at the precise minute
+         instead of being deferred by Doze/App Standby. USE_EXACT_ALARM is a "normal" permission
+         granted at install time for apps that declare themselves as alarm-clock apps via the
+         ScheduleExactAlarm role, but SCHEDULE_EXACT_ALARM still needs the user's one-time grant
+         via Settings on most devices, so the app also implements the
+         ACTION_REQUEST_SCHEDULE_EXACT_ALARM request flow (see SettingsScreen). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Android 13+ (TIRAMISU): runtime permission, requested from MainActivity.onCreate. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -14,6 +21,12 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+    <!-- Android 14+ (UPSIDE_DOWN_CAKE): normal permission, but the full-screen launch itself is
+         only auto-granted if the user has approved this app in Settings > Apps > Special access
+         > Alarms & reminders / "Full screen notifications" — see
+         NotificationManagerCompat.canUseFullScreenIntent() check in RingingService and the
+         Settings screen banner that links to ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:name=".AsleepApplication"

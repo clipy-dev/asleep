@@ -1,6 +1,11 @@
 package com.wakequest.app.ui.screens.ringing
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Snooze
@@ -8,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -16,9 +22,11 @@ import com.wakequest.app.R
 import com.wakequest.app.alarm.RingingService
 import com.wakequest.app.data.model.Alarm
 import com.wakequest.app.data.model.MissionType
+import com.wakequest.app.data.model.PlayerProgress
 import com.wakequest.app.data.repo.AlarmRepository
 import com.wakequest.app.data.repo.ProgressRepository
 import com.wakequest.app.ui.theme.SunriseAmber
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -28,14 +36,18 @@ fun RingingScreen(alarmId: Long, onDismissed: () -> Unit) {
     val scope = rememberCoroutineScope()
     var alarm by remember { mutableStateOf<Alarm?>(null) }
     var missionSolved by remember { mutableStateOf(false) }
+    var showSnoozeConfirm by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<PlayerProgress?>(null) }
     val startedAt = remember { System.currentTimeMillis() }
 
     LaunchedEffect(alarmId) {
         alarm = AlarmRepository(context.applicationContext).getAlarm(alarmId)
         if (alarm?.missionType == MissionType.NONE || alarm == null) missionSolved = true
+        progress = ProgressRepository(context.applicationContext).observeProgress().first()
     }
 
     fun finishDismiss() {
+        RingingService.clearSnoozeCount(alarmId)
         val stopIntent = android.content.Intent(context, RingingService::class.java)
             .setAction(RingingService.ACTION_STOP)
         context.startService(stopIntent)
@@ -46,7 +58,7 @@ fun RingingScreen(alarmId: Long, onDismissed: () -> Unit) {
         }
     }
 
-    fun snooze() {
+    fun confirmSnooze() {
         val snoozeIntent = android.content.Intent(context, RingingService::class.java)
             .setAction(RingingService.ACTION_SNOOZE)
         context.startService(snoozeIntent)
@@ -83,23 +95,79 @@ fun RingingScreen(alarmId: Long, onDismissed: () -> Unit) {
             }
 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Button(
-                    onClick = { finishDismiss() },
+                TactileButton(
+                    text = stringResource(R.string.action_im_awake),
                     enabled = missionSolved,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = SunriseAmber)
-                ) {
-                    Text(stringResource(R.string.action_im_awake), fontWeight = FontWeight.Bold)
-                }
+                    onClick = { finishDismiss() }
+                )
                 Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { snooze() }, enabled = missionSolved) {
-                    Icon(Icons.Filled.Snooze, contentDescription = null, tint = Color.White)
+                // Deliberately tiny and guilt-inducing: a real "snooze" button here would
+                // undercut the whole streak mechanic, so it reads as an afterthought link.
+                TextButton(onClick = { showSnoozeConfirm = true }, enabled = missionSolved) {
+                    Icon(Icons.Filled.Snooze, contentDescription = null, tint = Color.White.copy(alpha = 0.7f))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.action_snooze), color = Color.White)
+                    Text(
+                        stringResource(R.string.action_snooze),
+                        color = Color.White.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
     }
+
+    if (showSnoozeConfirm) {
+        SnoozeConfirmDialog(
+            progress = progress,
+            onCancel = { showSnoozeConfirm = false },
+            onConfirm = { showSnoozeConfirm = false; confirmSnooze() }
+        )
+    }
+}
+
+/** 3D-tactile press: scales down while held, matching the Duolingo-style button language used
+ *  throughout the rest of the app (see the prototype in the Rewards/alarm-edit screens). */
+@Composable
+private fun TactileButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scaleTarget = if (pressed) 0.96f else 1f
+    val scale by animateFloatAsState(
+        targetValue = scaleTarget,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "tactileButtonScale"
+    )
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        modifier = Modifier.fillMaxWidth().height(56.dp).scale(scale),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = SunriseAmber)
+    ) {
+        Text(text, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SnoozeConfirmDialog(progress: PlayerProgress?, onCancel: () -> Unit, onConfirm: () -> Unit) {
+    val streak = progress?.currentStreak ?: 0
+    val freezeTokens = progress?.freezeTokens ?: 0
+    val message = if (freezeTokens > 0) {
+        stringResource(R.string.snooze_confirm_message_with_freeze, PlayerProgress.SNOOZE_GEM_COST, streak, freezeTokens)
+    } else {
+        stringResource(R.string.snooze_confirm_message, PlayerProgress.SNOOZE_GEM_COST, streak)
+    }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.snooze_confirm_title)) },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.snooze_confirm_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.snooze_confirm_cancel)) }
+        }
+    )
 }
 
 @Composable
