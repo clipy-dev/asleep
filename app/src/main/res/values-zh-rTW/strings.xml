@@ -78,6 +78,77 @@
     <string name="channel_alarm_name">鬧鐘</string>
     <string name="channel_alarm_desc">鬧鐘響起時顯示的通知</string>
 
+    <string name="label_fade_in">漸強</string>
+    <string name="label_vibration_pattern">震動模式</string>
+    <string name="label_profile_tag">情境標籤</string>
+    <string name="label_tts">語音唸出標籤</string>
+    <string name="label_smart_wake">智慧喚醒時段（30 分鐘）</string>
+    <string name="label_smart_wake_desc">用動作偵測挑較淺眠的時刻叫醒你</string>
+    <string name="fade_in_seconds_format">%1$d 秒</string>
+    <string name="fade_in_off">關閉</string>
+    <string name="tts_default_wake_line">起床了，時間到囉。</string>
+    <string name="vibration_off">關閉</string>
+    <string name="vibration_default">預設</string>
+    <string name="vibration_heartbeat">心跳</string>
+    <string name="vibration_urgent">急促</string>
+    <string name="vibration_sos">SOS</string>
+    <string name="profile_none">無標籤</string>
+    <string name="profile_hint">例如：平日、出差、週末</string>
+
+    <string name="nav_history">歷史</string>
+    <string name="history_title">近 30 天</string>
+    <string name="history_on_time_rate">準時率</string>
+    <string name="history_avg_snooze">平均貪睡次數</string>
+    <string name="history_total_wakes">起床次數</string>
+    <string name="history_empty">資料還不夠。繼續堅持。</string>
+    <string name="history_streak_chart">連勝走勢</string>
+
+    <string name="widget_description">asleep — 連勝與下一個鬧鐘</string>
+    <string name="widget_streak_format">🔥 連勝 %1$d 天</string>
+    <string name="widget_no_alarm">沒有即將響起的鬧鐘</string>
+    <string name="widget_next_in_format">%1$s 後</string>
+    <string name="widget_tap_to_open">點擊開啟 asleep</string>
+    <string name="widget_mascot_bedtime">設一個起床鬧鐘，明早見囉。</string>
+    <string name="widget_mascot_sleepy">好好休息。等你醒來。😴</string>
+    <string name="widget_mascot_happy">連勝 %1$d 天，繼續保持。🔥</string>
+    <string name="widget_mascot_worried">明早連勝就靠你了，別爽約。</string>
+
+    <string name="onboarding_welcome_title">認真起床</string>
+    <string name="onboarding_welcome_body">asleep 把起床變成每日連勝。遲到連勝就斷。</string>
+    <string name="onboarding_streak_title">連勝 + 紅心</string>
+    <string name="onboarding_streak_body">每次準時起床延長連勝。貪睡太多次會失去紅心，或燒掉一張凍結卡。</string>
+    <string name="onboarding_permissions_title">兩個權限</string>
+    <string name="onboarding_permissions_body">我們會請你允許「精確鬧鐘」與「全螢幕顯示」，鬧鐘才能準時響、才能蓋在鎖定畫面上。</string>
+    <string name="onboarding_next">繼續</string>
+    <string name="onboarding_start">開始使用</string>
+    <string name="onboarding_skip">略過</string>
+
+    <string name="nav_social">社群</string>
+    <string name="auth_title_login">登入</string>
+    <string name="auth_title_register">註冊</string>
+    <string name="auth_username">使用者名稱</string>
+    <string name="auth_password">密碼</string>
+    <string name="auth_login">登入</string>
+    <string name="auth_register">建立帳號</string>
+    <string name="auth_switch_to_register">第一次來？建立帳號</string>
+    <string name="auth_switch_to_login">已經有帳號？登入</string>
+    <string name="auth_signed_in_as">已登入：%1$s</string>
+    <string name="auth_sign_out">登出</string>
+    <string name="auth_offline_hint">社群功能是選用的。離線一切照常——登入後可同步與參加聯盟。</string>
+    <string name="auth_error_generic">登入失敗，請檢查帳號與密碼。</string>
+    <string name="auth_error_username_taken">這個使用者名稱已被使用。</string>
+    <string name="auth_error_offline">無法連線到伺服器。</string>
+    <string name="league_title">鑽石聯盟</string>
+    <string name="league_your_rank_format">本週你是第 %1$d 名</string>
+    <string name="friends_title">好友</string>
+    <string name="friends_empty">用使用者名稱加好友，可以踢他起床。</string>
+    <string name="friends_add">加好友</string>
+    <string name="friends_kick">踢起床</string>
+    <string name="friends_kicked">已踢人 👟</string>
+    <string name="sync_now">立刻同步</string>
+    <string name="sync_last_format">上次同步：%1$s</string>
+    <string name="sync_never">尚未同步</string>
+
     <string-array name="weekday_short">
         <item>一</item>
         <item>二</item>

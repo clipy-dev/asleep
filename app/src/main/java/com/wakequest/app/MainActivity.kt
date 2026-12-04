@@ -19,6 +19,7 @@ import com.wakequest.app.alarm.AlarmReceiver
 import com.wakequest.app.ui.AppViewModelFactory
 import com.wakequest.app.ui.AsleepApp
 import com.wakequest.app.ui.SettingsViewModel
+import com.wakequest.app.ui.screens.onboarding.OnboardingScreen
 import com.wakequest.app.ui.theme.AsleepTheme
 
 class MainActivity : ComponentActivity() {
@@ -43,12 +44,22 @@ class MainActivity : ComponentActivity() {
             val app = application
             val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelFactory(app))
             val darkMode by settingsVm.darkMode.collectAsState()
+            val onboarded by settingsVm.onboarded.collectAsState()
             // The system default is used only until the user picks a mode explicitly in
             // Settings (SettingsRepository defaults darkMode to false = light, matching the
             // explicit light-mode support requested here); once set, it always wins over
             // isSystemInDarkTheme() so Settings' toggle is never silently overridden.
             AsleepTheme(darkTheme = darkMode) {
-                AsleepApp(startRingingAlarmId = ringingAlarmId)
+                // Onboarding (feature #9) shows only the first time; once dismissed, the flag
+                // is persisted and the main app is shown from then on. A ringing alarm always
+                // skips onboarding — waking up is more important than welcome screens.
+                // onboarded is null until DataStore finishes its first read, so we fall through
+                // to the main app (no welcome-flash for returning users).
+                if (onboarded == false && ringingAlarmId == null) {
+                    OnboardingScreen(onComplete = { settingsVm.setOnboarded(true) })
+                } else {
+                    AsleepApp(startRingingAlarmId = ringingAlarmId)
+                }
             }
         }
     }

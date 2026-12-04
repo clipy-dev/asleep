@@ -47,4 +47,13 @@ class AlarmRepository(context: Context) {
     suspend fun rescheduleAll() {
         dao.getAllEnabled().forEach { scheduler.schedule(it) }
     }
+
+    /**
+     * Minimum next-trigger millis across all enabled alarms, or `null` if none. Used by the
+     * home-screen widget to show the "next alarm in …" countdown.
+     */
+    suspend fun nextScheduledMillis(): Long? =
+        dao.getAllEnabled()
+            .map { scheduler.nextTriggerMillis(it) }
+            .minOrNull()
 }

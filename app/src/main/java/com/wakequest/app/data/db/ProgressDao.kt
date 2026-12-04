@@ -24,4 +24,11 @@ interface ProgressDao {
 
     @Query("SELECT COUNT(*) FROM wake_events WHERE success = 1")
     suspend fun successCount(): Int
+
+    @Query("SELECT COUNT(*) FROM wake_events")
+    suspend fun totalCount(): Int
+
+    /** All events on or after [sinceEpochDay] (inclusive) — used by the history screen. */
+    @Query("SELECT * FROM wake_events WHERE dateEpochDay >= :sinceEpochDay ORDER BY dateEpochDay ASC")
+    fun observeSince(sinceEpochDay: Long): Flow<List<WakeEvent>>
 }

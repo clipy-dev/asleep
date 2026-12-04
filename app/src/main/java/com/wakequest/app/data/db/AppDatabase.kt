@@ -9,6 +9,7 @@ import androidx.room.TypeConverters
 import com.wakequest.app.data.model.Alarm
 import com.wakequest.app.data.model.MissionType
 import com.wakequest.app.data.model.PlayerProgress
+import com.wakequest.app.data.model.VibrationPattern
 import com.wakequest.app.data.model.WakeEvent
 
 class Converters {
@@ -18,11 +19,18 @@ class Converters {
     @TypeConverter
     fun toMissionType(value: String): MissionType =
         runCatching { MissionType.valueOf(value) }.getOrDefault(MissionType.NONE)
+
+    @TypeConverter
+    fun fromVibrationPattern(value: VibrationPattern): String = value.name
+
+    @TypeConverter
+    fun toVibrationPattern(value: String): VibrationPattern =
+        runCatching { VibrationPattern.valueOf(value) }.getOrDefault(VibrationPattern.DEFAULT)
 }
 
 @Database(
     entities = [Alarm::class, WakeEvent::class, PlayerProgress::class],
-    version = 2, // v2: added PlayerProgress.hearts (snooze-penalty life total)
+    version = 3, // v3: added Alarm.profileTag/fadeInSeconds/vibrationPattern/ttsEnabled/smartWakeEnabled
     exportSchema = false
 )
 @TypeConverters(Converters::class)

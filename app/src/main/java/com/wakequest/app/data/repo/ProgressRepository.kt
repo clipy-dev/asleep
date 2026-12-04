@@ -18,6 +18,10 @@ class ProgressRepository(context: Context) {
 
     fun observeProgress(): Flow<PlayerProgress?> = dao.observeProgress()
     fun observeRecentEvents(limit: Int = 30) = dao.observeRecentEvents(limit)
+    fun observeEventsSince(sinceEpochDay: Long) = dao.observeSince(sinceEpochDay)
+
+    /** Shortcut for callers that need a non-null snapshot (e.g. the sync layer). */
+    suspend fun getProgressOrDefault(): PlayerProgress = dao.getProgress() ?: PlayerProgress()
 
     suspend fun recordSuccess(alarmId: Long, reactionMillis: Long): PlayerProgress {
         val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()

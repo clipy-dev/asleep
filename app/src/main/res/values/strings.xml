@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">asleep</string>
+    <!-- Override this to your own Cloudflare Workers deployment to enable social features
+         (login, sync, league, friends). While it points at example.workers.dev, the app
+         stays fully offline and shows a "social features need a backend" message. -->
+    <string name="asleep_backend_base_url" translatable="false">https://asleep-api.example.workers.dev</string>
 
     <string name="nav_alarms">Alarms</string>
     <string name="nav_rewards">Rewards</string>
@@ -77,6 +81,82 @@
     <string name="notif_alarm_ringing_text">Tap to dismiss</string>
     <string name="channel_alarm_name">Alarm</string>
     <string name="channel_alarm_desc">Notifications shown while an alarm is ringing</string>
+
+    <!-- v3: new fields on Alarm (feature #1 fade/vibration, #3 profile, #7 smart wake, #8 TTS) -->
+    <string name="label_fade_in">Fade-in</string>
+    <string name="label_vibration_pattern">Vibration pattern</string>
+    <string name="label_profile_tag">Scenario tag</string>
+    <string name="label_tts">Speak the label out loud</string>
+    <string name="label_smart_wake">Smart wake window (30 min)</string>
+    <string name="label_smart_wake_desc">Use motion to pick a lighter sleep moment before the alarm</string>
+    <string name="fade_in_seconds_format">%1$d seconds</string>
+    <string name="fade_in_off">Off</string>
+    <string name="tts_default_wake_line">Wake up. It\'s time.</string>
+    <string name="vibration_off">Off</string>
+    <string name="vibration_default">Default</string>
+    <string name="vibration_heartbeat">Heartbeat</string>
+    <string name="vibration_urgent">Urgent</string>
+    <string name="vibration_sos">SOS</string>
+    <string name="profile_none">No tag</string>
+    <string name="profile_hint">e.g. weekday, trip, weekend</string>
+
+    <!-- #2 history screen -->
+    <string name="nav_history">History</string>
+    <string name="history_title">Last 30 days</string>
+    <string name="history_on_time_rate">On-time rate</string>
+    <string name="history_avg_snooze">Avg snoozes / wake-up</string>
+    <string name="history_total_wakes">Total wake-ups</string>
+    <string name="history_empty">Not enough data yet. Keep showing up.</string>
+    <string name="history_streak_chart">Streak over time</string>
+
+    <!-- #4 widget -->
+    <string name="widget_description">asleep — streak &amp; next alarm</string>
+    <string name="widget_streak_format">🔥 %1$d day streak</string>
+    <string name="widget_no_alarm">No upcoming alarm</string>
+    <string name="widget_next_in_format">Next in %1$s</string>
+    <string name="widget_tap_to_open">Tap to open asleep</string>
+    <string name="widget_mascot_bedtime">Set a bedtime alarm and I\'ll see you in the morning.</string>
+    <string name="widget_mascot_sleepy">Rest well. I\'ll be here when you wake up. 😴</string>
+    <string name="widget_mascot_happy">%1$d-day streak. Let\'s keep it going. 🔥</string>
+    <string name="widget_mascot_worried">The streak needs you tomorrow. Don\'t ghost me.</string>
+
+    <!-- #9 onboarding -->
+    <string name="onboarding_welcome_title">Wake up like it matters</string>
+    <string name="onboarding_welcome_body">asleep turns waking up into a daily streak. Miss it and the streak dies.</string>
+    <string name="onboarding_streak_title">Streak + hearts</string>
+    <string name="onboarding_streak_body">Every on-time wake-up extends your streak. Snooze too much and you lose a heart — or burn a freeze.</string>
+    <string name="onboarding_permissions_title">Two permissions</string>
+    <string name="onboarding_permissions_body">We\'ll ask for exact-alarm and full-screen rights so alarms actually fire on time and show on your lock screen.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_skip">Skip</string>
+
+    <!-- #5/#6/#10 auth + league + friends -->
+    <string name="nav_social">Social</string>
+    <string name="auth_title_login">Sign in</string>
+    <string name="auth_title_register">Create account</string>
+    <string name="auth_username">Username</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_login">Sign in</string>
+    <string name="auth_register">Create account</string>
+    <string name="auth_switch_to_register">New here? Create an account</string>
+    <string name="auth_switch_to_login">Have an account? Sign in</string>
+    <string name="auth_signed_in_as">Signed in as %1$s</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_offline_hint">Social features are optional. Everything works offline — sign in to sync &amp; compete.</string>
+    <string name="auth_error_generic">Sign-in failed. Check your username and password.</string>
+    <string name="auth_error_username_taken">That username is taken.</string>
+    <string name="auth_error_offline">Could not reach the server.</string>
+    <string name="league_title">Diamond League</string>
+    <string name="league_your_rank_format">You\'re #%1$d this week</string>
+    <string name="friends_title">Friends</string>
+    <string name="friends_empty">Add friends by their username to kick them awake.</string>
+    <string name="friends_add">Add friend</string>
+    <string name="friends_kick">Kick awake</string>
+    <string name="friends_kicked">Kick sent 👟</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_last_format">Last sync: %1$s</string>
+    <string name="sync_never">Never synced</string>
 
     <string-array name="weekday_short">
         <item>Mon</item>

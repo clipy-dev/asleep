@@ -14,17 +14,23 @@ import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.wakequest.app.MainActivity
 import com.wakequest.app.R
+import com.wakequest.app.data.model.Alarm
+import com.wakequest.app.data.model.VibrationPattern
 import com.wakequest.app.data.repo.AlarmRepository
 import com.wakequest.app.data.repo.ProgressRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Foreground service that actually rings: plays the chosen local-music ringtone (or default),
@@ -43,6 +49,9 @@ class RingingService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var audioFocusRequest: AudioFocusRequest? = null
+    private var tts: TextToSpeech? = null
+    private var fadeInJob: Job? = null
+    private var ttsLoopJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     var currentAlarmId: Long = -1L
         private set
@@ -90,15 +99,22 @@ class RingingService : Service() {
         scope.launch {
             val alarm = AlarmRepository(applicationContext).getAlarm(alarmId)
             startForeground(NOTIFICATION_ID, buildNotification(alarmId, alarm?.label.orEmpty()))
-            playSound(alarm?.soundUri, alarm?.volume ?: 1.0f)
-            if (alarm?.vibrate != false) startVibration()
+            playSound(alarm?.soundUri, alarm?.volume ?: 1.0f, alarm?.fadeInSeconds ?: 0)
+            if (alarm?.vibrate != false) startVibration(alarm?.vibrationPattern ?: VibrationPattern.DEFAULT)
+            if (alarm?.ttsEnabled == true) startTts(alarm)
             // Keep repeating alarms rearmed for their next occurrence right away.
             alarm?.let { AlarmRepository(applicationContext).rescheduleAfterFire(it) }
         }
         return START_STICKY
     }
 
-    private fun playSound(soundUri: String?, volume: Float) {
+    /**
+     * Play the alarm ringtone. When [fadeInSeconds] > 0 the volume ramps linearly from ~0 to
+     * [targetVolume] over that window (feature #1: don't scare the user awake). The ramp runs
+     * as its own coroutine so it can be cancelled by stopRinging() even if start() is still
+     * blocked on prepare().
+     */
+    private fun playSound(soundUri: String?, targetVolume: Float, fadeInSeconds: Int) {
         runCatching {
             val uri: Uri = soundUri?.let { Uri.parse(it) }
                 ?: RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
@@ -111,14 +127,48 @@ class RingingService : Service() {
 
             requestAudioFocus(attributes)
 
-            val clampedVolume = volume.coerceIn(0f, 1f)
+            val clampedTarget = targetVolume.coerceIn(0f, 1f)
+            val startVolume = if (fadeInSeconds > 0) 0.05f.coerceAtMost(clampedTarget) else clampedTarget
             mediaPlayer = MediaPlayer().apply {
                 setAudioAttributes(attributes)
                 setDataSource(this@RingingService, uri)
                 isLooping = true
-                setVolume(clampedVolume, clampedVolume)
+                setVolume(startVolume, startVolume)
                 prepare()
                 start()
+            }
+
+            if (fadeInSeconds > 0 && clampedTarget > startVolume) {
+                fadeInJob = scope.launch {
+                    val steps = (fadeInSeconds * 10).coerceAtLeast(1) // 100ms per step
+                    val delta = (clampedTarget - startVolume) / steps
+                    for (i in 1..steps) {
+                        delay(100L)
+                        val v = (startVolume + delta * i).coerceAtMost(clampedTarget)
+                        mediaPlayer?.runCatching { setVolume(v, v) }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Repeat the alarm label through TTS every ~8s on top of the ringtone (feature #8).
+     * If no label is set, speaks a default wake-up line in the current locale.
+     */
+    private fun startTts(alarm: Alarm) {
+        val initListener = TextToSpeech.OnInitListener { status ->
+            if (status != TextToSpeech.SUCCESS) return@OnInitListener
+            tts?.language = Locale.getDefault()
+        }
+        tts = TextToSpeech(applicationContext, initListener)
+        val line = alarm.label.ifBlank { getString(R.string.tts_default_wake_line) }
+        ttsLoopJob = scope.launch {
+            // Give TTS a brief moment to initialize before the first utterance.
+            delay(1500L)
+            while (isRinging) {
+                tts?.runCatching { speak(line, TextToSpeech.QUEUE_FLUSH, null, "wake-$currentAlarmId") }
+                delay(8000L)
             }
         }
     }
@@ -145,14 +195,15 @@ class RingingService : Service() {
         audioFocusRequest = null
     }
 
-    private fun startVibration() {
+    private fun startVibration(preset: VibrationPattern) {
+        if (preset == VibrationPattern.OFF) return
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         } else {
             @Suppress("DEPRECATION")
             getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
-        val pattern = longArrayOf(0, 800, 500)
+        val pattern = preset.pattern()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
         } else {
@@ -163,6 +214,12 @@ class RingingService : Service() {
 
     fun stopRinging() {
         isRinging = false
+        fadeInJob?.cancel()
+        fadeInJob = null
+        ttsLoopJob?.cancel()
+        ttsLoopJob = null
+        tts?.runCatching { stop(); shutdown() }
+        tts = null
         mediaPlayer?.runCatching { stop(); release() }
         mediaPlayer = null
         vibrator?.cancel()

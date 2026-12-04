@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wakequest.app.R
 import com.wakequest.app.data.model.Alarm
 import com.wakequest.app.data.model.MissionType
+import com.wakequest.app.data.model.VibrationPattern
 import com.wakequest.app.ringtone.BuiltInSounds
 import com.wakequest.app.ui.AlarmEditViewModel
 import com.wakequest.app.ui.AppViewModelFactory
@@ -111,6 +112,56 @@ fun AlarmEditScreen(alarmId: Long, onDone: () -> Unit) {
                 Switch(checked = alarm.vibrate, onCheckedChange = { alarm = alarm.copy(vibrate = it) })
             }
 
+            // Vibration pattern picker (feature #1)
+            if (alarm.vibrate) {
+                SectionLabel(stringResource(R.string.label_vibration_pattern))
+                VibrationPatternPicker(
+                    selected = alarm.vibrationPattern,
+                    onSelect = { alarm = alarm.copy(vibrationPattern = it) }
+                )
+            }
+
+            // Fade-in slider (feature #1)
+            SectionLabel(stringResource(R.string.label_fade_in))
+            Slider(
+                value = alarm.fadeInSeconds.toFloat(),
+                onValueChange = { alarm = alarm.copy(fadeInSeconds = it.toInt()) },
+                valueRange = 0f..60f,
+                steps = 11
+            )
+            Text(
+                if (alarm.fadeInSeconds == 0) stringResource(R.string.fade_in_off)
+                else stringResource(R.string.fade_in_seconds_format, alarm.fadeInSeconds)
+            )
+
+            // TTS announcement (feature #8)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.label_tts), modifier = Modifier.weight(1f))
+                Switch(checked = alarm.ttsEnabled, onCheckedChange = { alarm = alarm.copy(ttsEnabled = it) })
+            }
+
+            // Smart wake (feature #7)
+            Column {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.label_smart_wake), modifier = Modifier.weight(1f))
+                    Switch(checked = alarm.smartWakeEnabled, onCheckedChange = { alarm = alarm.copy(smartWakeEnabled = it) })
+                }
+                Text(
+                    stringResource(R.string.label_smart_wake_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // Scenario / profile tag (feature #3)
+            OutlinedTextField(
+                value = alarm.profileTag,
+                onValueChange = { alarm = alarm.copy(profileTag = it) },
+                label = { Text(stringResource(R.string.label_profile_tag)) },
+                placeholder = { Text(stringResource(R.string.profile_hint)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             SectionLabel(stringResource(R.string.label_snooze))
             Slider(
                 value = alarm.snoozeMinutes.toFloat(),
@@ -161,6 +212,26 @@ private fun RepeatDaysPicker(repeatDays: Int, onChange: (Int) -> Unit) {
                     label = { Text(labels[i]) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun VibrationPatternPicker(selected: VibrationPattern, onSelect: (VibrationPattern) -> Unit) {
+    val options = listOf(
+        VibrationPattern.OFF to R.string.vibration_off,
+        VibrationPattern.DEFAULT to R.string.vibration_default,
+        VibrationPattern.HEARTBEAT to R.string.vibration_heartbeat,
+        VibrationPattern.URGENT to R.string.vibration_urgent,
+        VibrationPattern.SOS to R.string.vibration_sos
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(options) { (p, labelRes) ->
+            FilterChip(
+                selected = selected == p,
+                onClick = { onSelect(p) },
+                label = { Text(stringResource(labelRes)) }
+            )
         }
     }
 }

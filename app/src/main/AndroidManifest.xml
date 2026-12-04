@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Smart-wake (feature #7) uses a foregroundServiceType="specialUse" service with a
+         PROPERTY_SPECIAL_USE_FGS_SUBTYPE declaring its purpose (accelerometer sampling). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -27,6 +30,10 @@
          NotificationManagerCompat.canUseFullScreenIntent() check in RingingService and the
          Settings screen banner that links to ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Internet — used only by the Social features (login, sync, league, friends). The app
+         is fully functional offline when the backend URL is the default placeholder. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".AsleepApplication"
@@ -64,6 +71,29 @@
             android:name=".alarm.RingingService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Smart-wake listener (feature #7): a short-lived foreground service that samples
+             the accelerometer in the 30 minutes before a smart-wake-enabled alarm. -->
+        <service
+            android:name=".alarm.SmartWakeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="smart wake-up window using accelerometer" />
+        </service>
+
+        <!-- Home-screen widget (feature #4). Provided by AsleepWidgetReceiver via Glance. -->
+        <receiver
+            android:name=".widget.AsleepWidgetReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/asleep_widget_info" />
+        </receiver>
 
     </application>
 </manifest>

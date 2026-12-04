@@ -103,5 +103,16 @@ dependencies {
     // Per-app language switching (AppCompatDelegate.setApplicationLocales)
     implementation("androidx.appcompat:appcompat:1.7.0")
 
+    // Networking for the backend (auth + sync + league + friends — feature #5/#6/#10)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.json:json:20231013")
+
+    // Home-screen widget (feature #4) — Glance builds RemoteViews with a Compose-like DSL.
+    implementation("androidx.glance:glance-appwidget:1.1.0")
+    implementation("androidx.glance:glance-material3:1.1.0")
+
+    // Security — encrypted storage for the auth token and keystore-backed password hints.
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

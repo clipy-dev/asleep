@@ -2,6 +2,7 @@ package com.wakequest.app.ui.screens.alarmlist
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -26,6 +27,15 @@ fun AlarmListScreen(onAddAlarm: () -> Unit, onEditAlarm: (Long) -> Unit) {
     val vm: AlarmListViewModel = viewModel(factory = AppViewModelFactory(app))
     val alarms by vm.alarms.collectAsState()
 
+    // Feature #3: profile tag filter. "ALL" means no filter; otherwise show only alarms
+    // whose profileTag matches. The set of tags is the union of all alarm tags, so an
+    // empty-tag alarm can only be shown under "All".
+    var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
+    val tags = remember(alarms) { alarms.mapNotNull { it.profileTag.takeIf { t -> t.isNotBlank() } }.distinct() }
+    val filtered = remember(alarms, selectedTag) {
+        if (selectedTag == null) alarms else alarms.filter { it.profileTag == selectedTag }
+    }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
         floatingActionButton = {
@@ -34,20 +44,44 @@ fun AlarmListScreen(onAddAlarm: () -> Unit, onEditAlarm: (Long) -> Unit) {
             }
         }
     ) { padding ->
-        if (alarms.isEmpty()) {
-            EmptyState(Modifier.padding(padding))
-        } else {
-            LazyColumn(
-                modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(alarms, key = { it.id }) { alarm ->
-                    AlarmRow(
-                        alarm = alarm,
-                        onToggle = { enabled -> vm.toggle(alarm, enabled) },
-                        onClick = { onEditAlarm(alarm.id) }
-                    )
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            if (tags.isNotEmpty()) {
+                LazyRow(
+                    Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = selectedTag == null,
+                            onClick = { selectedTag = null },
+                            label = { Text("All") }
+                        )
+                    }
+                    items(tags) { tag ->
+                        FilterChip(
+                            selected = selectedTag == tag,
+                            onClick = { selectedTag = if (selectedTag == tag) null else tag },
+                            label = { Text(tag) }
+                        )
+                    }
+                }
+            }
+            if (filtered.isEmpty()) {
+                EmptyState(Modifier.fillMaxSize())
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(filtered, key = { it.id }) { alarm ->
+                        AlarmRow(
+                            alarm = alarm,
+                            onToggle = { enabled -> vm.toggle(alarm, enabled) },
+                            onClick = { onEditAlarm(alarm.id) }
+                        )
+                    }
                 }
             }
         }
@@ -86,6 +120,13 @@ private fun AlarmRow(alarm: Alarm, onToggle: (Boolean) -> Unit, onClick: () -> U
                 )
                 if (alarm.label.isNotBlank()) {
                     Text(alarm.label, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (alarm.profileTag.isNotBlank()) {
+                    Text(
+                        "#${alarm.profileTag}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
                 Text(
                     text = repeatSummary(alarm),
