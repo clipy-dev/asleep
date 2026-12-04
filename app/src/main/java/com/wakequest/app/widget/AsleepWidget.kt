@@ -60,15 +60,17 @@ class AsleepWidget : GlanceAppWidget() {
         }
     }
 
-    // `ColorProvider(day:, night:)` has a dedicated factory in Glance for runtime theming.
-    private fun themedColor(day: Color, night: Color): ColorProvider = androidx.glance.appwidget.unit.ColorProvider(day, night)
+    // We go with a fixed dark card for the widget — the mascot graphics work better against
+    // dark, and Glance's day/night ColorProvider factory moved packages between versions,
+    // so staying on the always-safe single-color form keeps the build portable.
+
 
     @Composable
     private fun WidgetContent(streak: Int, mascotLine: String, countdownLabel: String) {
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(themedColor(Color(0xFF111827), Color(0xFF0B1220)))
+                .background(ColorProvider(Color(0xFF111827)))
                 .cornerRadius(20.dp)
                 .padding(16.dp)
                 .clickable(actionStartActivity<MainActivity>())
