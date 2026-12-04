@@ -1,7 +1,6 @@
 node_modules/
 .env
 .env.local
-.wrangler/
-.dev.vars
+.vercel/
 dist/
 *.log

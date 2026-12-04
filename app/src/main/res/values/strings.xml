@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">asleep</string>
-    <!-- Override this to your own Cloudflare Workers deployment to enable social features
-         (login, sync, league, friends). While it points at example.workers.dev, the app
-         stays fully offline and shows a "social features need a backend" message. -->
-    <string name="asleep_backend_base_url" translatable="false">https://asleep-api.example.workers.dev</string>
+    <!-- Override this to your own Vercel Edge Function deployment to enable social features
+         (login, sync, league, friends). Must include the /api path. While it points at
+         example.vercel.app, the app stays fully offline and shows the "social features need
+         a backend" message. -->
+    <string name="asleep_backend_base_url" translatable="false">https://asleep.example.vercel.app/api</string>
 
     <string name="nav_alarms">Alarms</string>
     <string name="nav_rewards">Rewards</string>

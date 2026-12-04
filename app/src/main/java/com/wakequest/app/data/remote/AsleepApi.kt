@@ -51,12 +51,13 @@ class AsleepApi(context: Context) {
 
     companion object {
         private const val TAG = "AsleepApi"
-        private const val DEFAULT_BASE_URL = "https://asleep-api.example.workers.dev"
+        private const val DEFAULT_BASE_URL = "https://asleep.example.vercel.app/api"
         private val JSON = "application/json; charset=utf-8".toMediaType()
     }
 
     /** `true` when the user hasn't configured a real backend URL — social features stay inactive. */
-    val isUnconfigured: Boolean get() = baseUrl.contains("example.workers.dev")
+    val isUnconfigured: Boolean
+        get() = baseUrl.contains("example.vercel.app") || baseUrl.contains("example.workers.dev")
 
     private suspend fun doRequest(req: Request): String {
         return suspendCancellableCoroutine { cont ->

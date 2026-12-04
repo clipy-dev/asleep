@@ -2,17 +2,17 @@
   "name": "asleep-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Cloudflare Workers backend for the asleep Android app: username+password auth, progress sync, weekly league, friends — stored in Turso (libSQL).",
+  "description": "Vercel Edge Function backend for the asleep Android app: username+password auth, progress sync, weekly league, friends — stored in Turso (libSQL).",
   "scripts": {
-    "deploy": "wrangler deploy",
-    "dev": "wrangler dev",
+    "dev": "vercel dev",
+    "deploy": "vercel --prod",
     "init-db": "node scripts/apply-schema.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20240909.0",
+    "@types/node": "^20.11.0",
     "typescript": "^5.4.0",
-    "wrangler": "^3.75.0"
+    "vercel": "^37.0.0"
   },
   "dependencies": {
     "@libsql/client": "^0.14.0"
