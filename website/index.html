@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>asleep — 把起床變成連勝</title>
+<meta name="description" content="一款像 Duolingo 的鬧鐘 App。成功起床保持連勝，貪睡失去紅心。Android 原生，開源免費。">
+<meta property="og:title" content="asleep — 把起床變成連勝">
+<meta property="og:description" content="一款像 Duolingo 的鬧鐘 App。成功起床保持連勝，貪睡失去紅心。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔥%3C/text%3E%3C/svg%3E">
+<style>
+  /* ---------- design tokens ---------- */
+  :root {
+    --bg: #ffffff;
+    --bg-elev: #f5f5f7;
+    --bg-sunken: #fbfbfd;
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-tertiary: #86868b;
+    --accent: #ff6a00;             /* streak-flame orange — the one bold pick */
+    --accent-dim: #ff6a0022;
+    --divider: rgba(0,0,0,0.08);
+    --ring: rgba(255,106,0,0.35);
+
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 48px;
+    --space-2xl: 96px;
+    --space-3xl: 144px;
+
+    --radius-sm: 10px;
+    --radius-md: 18px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --dur-fast: 160ms;
+    --dur-med: 240ms;
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-md: 0 2px 6px rgba(0,0,0,0.05), 0 12px 32px rgba(0,0,0,0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --bg-elev: #1d1d1f;
+      --bg-sunken: #0a0a0c;
+      --text: #f5f5f7;
+      --text-secondary: #a1a1a6;
+      --text-tertiary: #86868b;
+      --divider: rgba(255,255,255,0.08);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.3);
+      --shadow-md: 0 2px 6px rgba(0,0,0,0.3), 0 12px 32px rgba(0,0,0,0.4);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.011em;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; }
+
+  /* ---------- layout ---------- */
+  .container {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 var(--space-lg);
+  }
+  main > section { padding: var(--space-3xl) 0; }
+  main > section:first-of-type { padding-top: var(--space-xl); }
+
+  @media (max-width: 700px) {
+    main > section { padding: var(--space-2xl) 0; }
+  }
+
+  /* ---------- nav ---------- */
+  nav.topbar {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    border-bottom: 1px solid var(--divider);
+  }
+  nav.topbar .inner {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 48px;
+  }
+  nav.topbar .brand {
+    display: flex; align-items: center; gap: var(--space-sm);
+    font-weight: 600; font-size: 17px; letter-spacing: -0.02em;
+  }
+  nav.topbar .brand-mark {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: linear-gradient(135deg, #ff9500, var(--accent));
+    display: inline-flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px;
+  }
+  nav.topbar .links { display: flex; gap: var(--space-lg); align-items: center; }
+  nav.topbar .links a {
+    color: var(--text-secondary);
+    font-size: 14px;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  nav.topbar .links a:hover { color: var(--text); }
+  @media (max-width: 580px) {
+    nav.topbar .links a:not(.btn-nav) { display: none; }
+  }
+
+  .btn-nav {
+    color: var(--bg) !important;
+    background: var(--text);
+    padding: 7px 14px;
+    border-radius: 980px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
+  }
+  .btn-nav:hover { filter: brightness(0.92); }
+  .btn-nav:active { transform: scale(0.97); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    text-align: center;
+    position: relative;
+    padding: var(--space-2xl) 0 var(--space-3xl);
+  }
+  .hero .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-radius: 980px;
+    font-size: 13px; font-weight: 500;
+    margin-bottom: var(--space-lg);
+    animation: fadeUp 600ms var(--ease-out) both;
+  }
+  .hero h1 {
+    font-size: clamp(42px, 7vw, 76px);
+    line-height: 1.04;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin: 0 0 var(--space-md);
+    animation: fadeUp 700ms var(--ease-out) 60ms both;
+  }
+  .hero h1 .accent { color: var(--accent); }
+  .hero .sub {
+    font-size: clamp(18px, 2.2vw, 22px);
+    color: var(--text-secondary);
+    max-width: 580px;
+    margin: 0 auto var(--space-lg);
+    animation: fadeUp 700ms var(--ease-out) 140ms both;
+  }
+  .hero .ctas {
+    display: inline-flex; gap: var(--space-sm);
+    flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 700ms var(--ease-out) 220ms both;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 24px;
+    font-size: 16px; font-weight: 500;
+    border-radius: 980px;
+    cursor: pointer; border: none;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      filter var(--dur-fast) var(--ease-out),
+      background var(--dur-fast) var(--ease-out);
+    will-change: transform;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-primary:hover { filter: brightness(1.05); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--ring); }
+
+  .btn-ghost {
+    background: var(--bg-elev);
+    color: var(--text);
+  }
+  .btn-ghost:hover { filter: brightness(0.96); }
+  .btn-ghost:active { transform: scale(0.97); }
+
+  @media (prefers-color-scheme: dark) {
+    .btn-ghost:hover { filter: brightness(1.2); }
+  }
+
+  /* ---------- hero phone mockup ---------- */
+  .phone-stage {
+    margin: var(--space-xl) auto 0;
+    width: min(320px, 72vw);
+    animation: floatY 700ms var(--ease-out) 320ms both;
+  }
+  .phone {
+    position: relative;
+    aspect-ratio: 320 / 660;
+    border-radius: 44px;
+    background: linear-gradient(145deg, #1a1a1c, #0a0a0c);
+    padding: 12px;
+    box-shadow: var(--shadow-md), 0 24px 48px rgba(255,106,0,0.12);
+    transform-style: preserve-3d;
+    transform: perspective(1400px) rotateX(2deg);
+  }
+  .phone-screen {
+    width: 100%; height: 100%;
+    border-radius: 34px;
+    background: #0e0e10;
+    overflow: hidden;
+    position: relative;
+    color: #f5f5f7;
+    padding: 24px 20px 20px;
+  }
+  .phone-notch {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    width: 86px; height: 22px;
+    background: #000; border-radius: 12px;
+    z-index: 2;
+  }
+  .phone-time {
+    text-align: center;
+    font-size: 72px; font-weight: 700;
+    letter-spacing: -0.04em;
+    margin-top: 44px;
+    color: #f5f5f7;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-date {
+    text-align: center;
+    color: #86868b;
+    font-size: 14px;
+    margin-top: -4px;
+  }
+  .phone-streak {
+    margin-top: 28px;
+    background: linear-gradient(135deg, rgba(255,149,0,0.14), rgba(255,106,0,0.08));
+    border: 1px solid rgba(255,106,0,0.3);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .phone-streak .flame {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(255,106,0,0.18);
+    display: grid; place-items: center;
+    font-size: 24px;
+    animation: pulse 2.4s var(--ease-in-out) infinite;
+  }
+  .phone-streak .count {
+    font-size: 22px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-streak .label {
+    font-size: 13px; color: #86868b;
+  }
+  .phone-hearts {
+    margin-top: 16px;
+    display: flex; gap: 6px; justify-content: center;
+    font-size: 18px;
+  }
+  .phone-footer {
+    position: absolute;
+    left: 20px; right: 20px; bottom: 28px;
+    display: flex; justify-content: space-around;
+    font-size: 11px; color: #86868b;
+  }
+  .phone-footer .active { color: var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes floatY {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.08); }
+  }
+
+  /* ---------- feature grid ---------- */
+  .section-title {
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 var(--space-md);
+    max-width: 680px;
+  }
+  .section-sub {
+    font-size: 19px;
+    color: var(--text-secondary);
+    max-width: 580px;
+    margin: 0 0 var(--space-xl);
+  }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-md);
+  }
+  .feature {
+    background: var(--bg-elev);
+    border-radius: var(--radius-md);
+    padding: 28px 24px;
+    transition: transform var(--dur-med) var(--ease-out);
+    position: relative;
+    overflow: hidden;
+  }
+  .feature:hover { transform: translateY(-2px); }
+  .feature .icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    display: grid; place-items: center;
+    font-size: 22px;
+    margin-bottom: var(--space-md);
+  }
+  .feature h3 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin: 0 0 6px;
+  }
+  .feature p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* ---------- how it works ---------- */
+  .how {
+    background: var(--bg-sunken);
+    border-radius: var(--radius-xl);
+    padding: var(--space-xl);
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-lg);
+    margin-top: var(--space-lg);
+  }
+  .step {
+    position: relative;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-weight: 600; font-size: 14px;
+    margin-bottom: var(--space-md);
+    font-variant-numeric: tabular-nums;
+  }
+  .step h4 {
+    font-size: 18px; font-weight: 600;
+    letter-spacing: -0.015em;
+    margin: 0 0 6px;
+  }
+  .step p {
+    color: var(--text-secondary); font-size: 15px; margin: 0;
+  }
+
+  /* ---------- philosophy / split ---------- */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+  @media (max-width: 760px) {
+    .split { grid-template-columns: 1fr; }
+  }
+  .split blockquote {
+    font-size: clamp(22px, 2.6vw, 30px);
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    font-weight: 500;
+    margin: 0;
+    color: var(--text);
+    position: relative;
+    padding-left: 20px;
+  }
+  .split blockquote::before {
+    content: ""; position: absolute; left: 0; top: 6px; bottom: 6px;
+    width: 3px; border-radius: 2px;
+    background: var(--accent);
+  }
+  .split .right ul {
+    list-style: none; padding: 0; margin: 0;
+    display: grid; gap: var(--space-md);
+  }
+  .split .right li {
+    padding: var(--space-md) 0;
+    border-bottom: 1px solid var(--divider);
+    display: flex; gap: 12px; align-items: baseline;
+  }
+  .split .right li:last-child { border-bottom: none; }
+  .split .right li .check {
+    color: var(--accent); flex-shrink: 0;
+  }
+  .split .right li .k { font-weight: 600; }
+  .split .right li .v { color: var(--text-secondary); }
+
+  /* ---------- download / cta section ---------- */
+  .cta-band {
+    background: linear-gradient(135deg, var(--accent) 0%, #ff9500 100%);
+    border-radius: var(--radius-xl);
+    padding: var(--space-xl);
+    color: white;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-band h2 {
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 var(--space-md);
+  }
+  .cta-band p {
+    font-size: 18px;
+    opacity: 0.92;
+    margin: 0 0 var(--space-lg);
+    max-width: 480px; margin-left: auto; margin-right: auto;
+  }
+  .cta-band .btn-primary {
+    background: white;
+    color: var(--accent);
+  }
+  .cta-band .btn-primary:hover { filter: brightness(0.98); }
+
+  /* ---------- faq ---------- */
+  .faq {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .faq details {
+    border-top: 1px solid var(--divider);
+    padding: var(--space-md) 0;
+  }
+  .faq details:last-of-type {
+    border-bottom: 1px solid var(--divider);
+  }
+  .faq summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 17px; font-weight: 500;
+    padding: 6px 0;
+    user-select: none;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after {
+    content: "+";
+    font-size: 24px; color: var(--text-tertiary);
+    transition: transform var(--dur-med) var(--ease-out);
+    line-height: 1;
+  }
+  .faq details[open] summary::after {
+    transform: rotate(45deg);
+  }
+  .faq .answer {
+    padding: var(--space-sm) 0 0;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ---------- footer ---------- */
+  footer {
+    border-top: 1px solid var(--divider);
+    padding: var(--space-xl) 0;
+    color: var(--text-tertiary);
+    font-size: 13px;
+  }
+  footer .fcols {
+    display: flex; justify-content: space-between; flex-wrap: wrap;
+    gap: var(--space-md);
+  }
+  footer a { color: var(--text-secondary); margin-right: var(--space-md); }
+  footer a:hover { color: var(--text); }
+
+  /* ---------- scroll-reveal ---------- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .reveal { opacity: 1; transform: none; }
+    .phone-streak .flame { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="container inner">
+    <a href="#" class="brand">
+      <span class="brand-mark">🔥</span>
+      <span>asleep</span>
+    </a>
+    <div class="links">
+      <a href="#features">特色</a>
+      <a href="#how">運作方式</a>
+      <a href="#faq">常見問題</a>
+      <a class="btn-nav" href="#download">下載</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <!-- HERO -->
+  <section class="hero container">
+    <span class="eyebrow">像 Duolingo 的鬧鐘</span>
+    <h1>起床，<span class="accent">每一天</span>，<br>才叫連勝。</h1>
+    <p class="sub">成功起床延長連勝，貪睡就失去紅心。把早上這場仗，變成你每天最想贏的遊戲。</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="#download">
+        下載 Android APK
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/clipy-dev/asleep" target="_blank" rel="noopener">
+        在 GitHub 看原始碼
+      </a>
+    </div>
+
+    <!-- phone mockup -->
+    <div class="phone-stage">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-time" id="phoneTime">06:30</div>
+          <div class="phone-date">星期五 · 12 月 5 日</div>
+          <div class="phone-streak">
+            <div class="flame">🔥</div>
+            <div>
+              <div class="count">連勝 <span id="streakDays">14</span> 天</div>
+              <div class="label">紀錄最長 21 天</div>
+            </div>
+          </div>
+          <div class="phone-hearts">❤️ ❤️ ❤️ ❤️ 🤍</div>
+          <div class="phone-footer">
+            <span class="active">鬧鐘</span>
+            <span>獎勵</span>
+            <span>歷史</span>
+            <span>社群</span>
+            <span>設定</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="container">
+    <h2 class="section-title reveal">不是又一個鬧鐘。</h2>
+    <p class="section-sub reveal">把 Duolingo 讓你學語言的那套，用來讓你準時起床。</p>
+    <div class="features">
+      <div class="feature reveal">
+        <div class="icon">🔥</div>
+        <h3>連勝系統</h3>
+        <p>每天準時起床就 +1。連續貪睡超過限度，連勝歸零，還會扣一顆紅心。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">🧊</div>
+        <h3>凍結卡</h3>
+        <p>偶爾失手？花寶石換一張凍結卡，自動保住連勝一天——還是別太常用啦。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">🧠</div>
+        <h3>醒腦任務</h3>
+        <p>單字閃電戰、10 秒心算、20 下連擊——通關才能關鬧鐘，真的醒了才算醒。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">⏰</div>
+        <h3>精準排程</h3>
+        <p>用 AlarmManager setAlarmClock，Doze 模式下也會準時響，狀態列有圖示。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">📱</div>
+        <h3>鎖屏直接彈</h3>
+        <p>FullScreenIntent 讓鬧鐘蓋在鎖定畫面上，不是只有一個被你滑掉的通知。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">🎵</div>
+        <h3>自己的鈴聲</h3>
+        <p>選本機音樂當鬧鈴，或用內建 8 種聲音。音量漸強、震動模式隨選。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">🏆</div>
+        <h3>鑽石聯盟</h3>
+        <p>每週和其他使用者比連勝、比 XP。你的早起，有觀眾。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">👊</div>
+        <h3>踢好友起床</h3>
+        <p>加好友，看誰又賴床沒起來——按一下送一記溫馨的推播提醒。</p>
+      </div>
+      <div class="feature reveal">
+        <div class="icon">📊</div>
+        <h3>歷史統計</h3>
+        <p>30 天準時率、平均貪睡次數、連勝走勢。看見改變。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="container">
+    <div class="how">
+      <h2 class="section-title reveal">怎麼開始？</h2>
+      <p class="section-sub reveal">沒有付費牆，沒有廣告，沒有訂閱。</p>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-num">1</div>
+          <h4>下載 APK</h4>
+          <p>從 GitHub Releases 下載最新版本，sideload 到你的 Android 手機。</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">2</div>
+          <h4>設第一個鬧鐘</h4>
+          <p>選時間，挑鈴聲，選一種醒腦任務。給自己的早上一個真的能醒的理由。</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">3</div>
+          <h4>每天起床，看連勝長大</h4>
+          <p>準時起床，連勝 +1。連續三天就會上癮，一個月後再回頭看你自己。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHILOSOPHY -->
+  <section class="container">
+    <div class="split">
+      <div class="left reveal">
+        <blockquote>
+          把起床這件小事，變成你每天最有感的一局遊戲。
+        </blockquote>
+      </div>
+      <div class="right reveal">
+        <ul>
+          <li><span class="check">●</span><span><span class="k">開源</span><br><span class="v">GitHub 上全部程式碼，MIT 授權。</span></span></li>
+          <li><span class="check">●</span><span><span class="k">離線可用</span><br><span class="v">所有核心功能都不需要帳號。</span></span></li>
+          <li><span class="check">●</span><span><span class="k">選擇性社群</span><br><span class="v">想和朋友比連勝？登入才啟用，不想用就跳過。</span></span></li>
+          <li><span class="check">●</span><span><span class="k">沒有訂閱</span><br><span class="v">沒有 pro 版，沒有解鎖，沒有廣告。</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD CTA -->
+  <section id="download" class="container">
+    <div class="cta-band">
+      <h2>明早，開始你的連勝。</h2>
+      <p>最新版本由 GitHub Actions 自動發佈，每個 commit 都有一份 APK。</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="https://github.com/clipy-dev/asleep/releases/latest" target="_blank" rel="noopener">
+          到 Releases 頁下載
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="container">
+    <h2 class="section-title reveal" style="text-align:center;margin:0 auto var(--space-md);">常見問題</h2>
+    <div class="faq">
+      <details class="reveal">
+        <summary>為什麼只有 Android？</summary>
+        <p class="answer">iOS 不允許第三方 App 真的接管鬧鐘流程（沒有 fullScreenIntent 的等價物）。Android 這套 AlarmManager + FullScreenIntent 才做得出這種遊戲化體驗。</p>
+      </details>
+      <details class="reveal">
+        <summary>我得建立帳號嗎？</summary>
+        <p class="answer">不用。所有核心功能——鬧鐘、連勝、紅心、任務、歷史統計——完全離線可用。只有想加入聯盟排行榜、加好友、跨裝置同步的時候才需要登入。</p>
+      </details>
+      <details class="reveal">
+        <summary>我的鬧鐘資料安全嗎？</summary>
+        <p class="answer">離線的部分完全存在你手機上。社群功能登入後，只有你的使用者名稱、連勝、XP 會上傳到伺服器；密碼存的是 PBKDF2 hash，連我也還原不出來。</p>
+      </details>
+      <details class="reveal">
+        <summary>免費多久？</summary>
+        <p class="answer">永久免費。這是個開源副專案，沒有商業模式，不會變成訂閱制。</p>
+      </details>
+      <details class="reveal">
+        <summary>我可以自己架後端嗎？</summary>
+        <p class="answer">可以。後端是一個 Vercel Edge Function + Turso（libSQL）。GitHub repo 的 <code>backend/</code> 目錄有完整部署教學，Fork 後改 Android app 裡的 base URL 就能用你自己的後端。</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container fcols">
+    <div>
+      © 2026 asleep · 開源於 <a href="https://github.com/clipy-dev/asleep" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div>
+      <a href="https://github.com/clipy-dev/asleep" target="_blank" rel="noopener">原始碼</a>
+      <a href="https://github.com/clipy-dev/asleep/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/clipy-dev/asleep/issues" target="_blank" rel="noopener">回報問題</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // --- scroll-reveal with IntersectionObserver (origin preserved, 600ms ease-out) ---
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    }
+  }, { rootMargin: '0px 0px -80px 0px', threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // --- phone preview: live clock + streak counter nudge ---
+  const timeEl = document.getElementById('phoneTime');
+  function tick() {
+    const d = new Date();
+    const h = String(d.getHours()).padStart(2, '0');
+    const m = String(d.getMinutes()).padStart(2, '0');
+    if (timeEl) timeEl.textContent = `${h}:${m}`;
+  }
+  tick();
+  setInterval(tick, 20_000);
+</script>
+
+</body>
+</html>
