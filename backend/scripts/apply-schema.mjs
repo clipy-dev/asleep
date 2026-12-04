@@ -29,10 +29,16 @@ if (!url || !authToken) {
 }
 
 const schema = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
-const statements = schema
+// Strip whole-line SQL comments BEFORE splitting, so CREATE statements that have a
+// comment block above them aren't dropped wholesale by the "starts with --" filter.
+const stripped = schema
+  .split("\n")
+  .filter(line => !/^\s*--/.test(line))
+  .join("\n");
+const statements = stripped
   .split(/;\s*(?:\n|$)/)
   .map(s => s.trim())
-  .filter(s => s.length > 0 && !s.startsWith("--"));
+  .filter(s => s.length > 0);
 
 const client = createClient({ url, authToken });
 for (const stmt of statements) {
